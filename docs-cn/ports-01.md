@@ -1,4 +1,4 @@
-# comfyui-sulphur-prompt-enhancer · 接线图册
+# Sulphur Prompt Enhancer · 接线图册
 
 [返回节点索引](../README.md#catalog)
 
@@ -18,17 +18,7 @@
 
 工作流标识 `SulphurAPIVisionPromptEnhancer`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur API Vision Prompt Enhancer (Image+API)"]
-    A["api_provider · COMBO<br/>api_base_url · STRING<br/>api_key · STRING<br/>model_name · COMBO<br/>另有 9 项"] -->|必填| N
-    B["image · IMAGE<br/>fallback_model · COMBO<br/>ref_images · COMFY_AUTOGROW_V3<br/>ref_videos · COMFY_AUTOGROW_V3<br/>另有 3 项"] -->|可选| N
-    N -->|输出| Z["enhanced_prompt · STRING"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style B fill:#fef3c7,stroke:#d97706,color:#78350f
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur API Vision Prompt Enhancer (Image+API) · 接线图](art/node-001.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -60,15 +50,7 @@ flowchart LR
 
 工作流标识 `SulphurAutoregressiveChain`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur Autoregressive Chain"]
-    A["model_base · MODEL<br/>model_upscale · MODEL<br/>clip · CLIP<br/>vae_video · VAE<br/>另有 28 项"] -->|必填| N
-    N -->|输出| Z["video_frames · IMAGE<br/>audio · AUDIO"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur Autoregressive Chain · 接线图](art/node-002.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -113,15 +95,7 @@ flowchart LR
 
 工作流标识 `SulphurLTXResolutionAdapter`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur LTX Resolution Adapter"]
-    A["image · IMAGE<br/>scaling_mode · COMBO<br/>target_pixel_count · INT<br/>upscale_target · COMBO<br/>另有 1 项"] -->|必填| N
-    N -->|输出| Z["width · INT<br/>height · INT<br/>upscale_width · INT<br/>upscale_height · INT<br/>另有 5 项"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur LTX Resolution Adapter · 接线图](art/node-003.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -146,15 +120,7 @@ flowchart LR
 
 工作流标识 `SulphurMultiFrameImageBroadcast`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur MultiFrame Image Broadcast"]
-    A["image · IMAGE<br/>total_frames · INT<br/>frame_idx_1 · INT<br/>frame_idx_2 · INT<br/>另有 2 项"] -->|必填| N
-    N -->|输出| Z["image_1 · IMAGE<br/>image_2 · IMAGE<br/>image_3 · IMAGE<br/>image_4 · IMAGE<br/>另有 4 项"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur MultiFrame Image Broadcast · 接线图](art/node-004.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -179,17 +145,7 @@ flowchart LR
 
 工作流标识 `SulphurPromptRelayEncodeTimeline`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur Prompt Relay Encode (Timeline  Dynamic)"]
-    A["model · MODEL<br/>clip · CLIP<br/>latent · LATENT<br/>global_prompt · STRING<br/>另有 8 项"] -->|必填| N
-    B["relay_options · RELAY_OPTIONS"] -->|可选| N
-    N -->|输出| Z["model · MODEL<br/>positive · CONDITIONING"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style B fill:#fef3c7,stroke:#d97706,color:#78350f
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur Prompt Relay Encode (Timeline, Dynamic) · 接线图](art/node-005.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -215,15 +171,7 @@ flowchart LR
 
 工作流标识 `SulphurPromptSplitterForChaining`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur Prompt Splitter for Chaining"]
-    A["enhanced_prompt · STRING"] -->|必填| N
-    N -->|输出| Z["global_prompt · STRING<br/>segment_1_prompt · STRING<br/>segment_2_prompt · STRING<br/>segment_3_prompt · STRING"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur Prompt Splitter for Chaining · 接线图](art/node-006.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
@@ -239,15 +187,7 @@ flowchart LR
 
 工作流标识 `SulphurPromptSplitterForMultiFrame`　·　菜单 `Sulphur`
 
-```mermaid
-flowchart LR
-    N["Sulphur Prompt Splitter for MultiFrame"]
-    A["enhanced_prompt · STRING<br/>frame_count_1 · INT<br/>frame_count_2 · INT<br/>frame_count_3 · INT<br/>另有 1 项"] -->|必填| N
-    N -->|输出| Z["global_prompt · STRING<br/>local_prompts · STRING<br/>character_prompt · STRING<br/>scene_prompts · STRING<br/>另有 9 项"]
-    style N fill:#ede9fe,stroke:#8b5cf6,color:#4c1d95
-    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
-    style Z fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-```
+![Sulphur Prompt Splitter for MultiFrame · 接线图](art/node-007.svg)
 
 | 方向 | 端口或参数 | 数据类型 | 说明或取值 |
 |:---|:---|:---|:---|
