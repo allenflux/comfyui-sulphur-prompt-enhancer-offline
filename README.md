@@ -1,50 +1,72 @@
-<h1 align="center"><img width="100%" src="docs-cn/art/header.svg" alt="Sulphur Prompt Enhancer · 按镜头时长编排视频提示词"></h1>
+# Sulphur Prompt Enhancer
 
-<p align="center"><a href="#catalog"><img src="docs-cn/art/catalog.svg" alt="节点索引" width="144"></a>　<a href="#install"><img src="docs-cn/art/setup.svg" alt="安装指南" width="144"></a>　<a href="https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/095-ltx-resolution.json"><img src="docs-cn/art/example.svg" alt="示例工作流" width="144"></a></p>
+简体中文 · [English](README.en.md)
 
-为多镜头视频整理提示词，按画面或片段拆分文本，再按时间轴编码或串联生成。需要根据画面扩写描述时，可接入视觉模型 API。
+## 简介
 
-## 使用示例
+为多镜头视频整理提示词，按画面或片段拆分文本，再按时间轴编码或串联生成。
 
-![编写全局场景描述 → 填入各镜头提示词 → 指定每段持续帧数 → 编码时间轴供采样](docs-cn/art/workflow.svg)
+**主要功能**
+
+- 一段全局描述可搭配四段局部提示词
+- 用 `length_1` 到 `length_4` 分别设置片段长度
+- 可调用视觉接口，根据图片或视频生成描述
+
+<a name="catalog"></a>
+
+[查看全部 7 个节点及接线图](docs-cn/nodes.md)
+
+## 示例
+
+<details>
+<summary>按帧数安排镜头提示词</summary>
+
+把贯穿全片的背景和人物写进全局描述，再为各镜头指定动作与持续帧数。按时间轴编码后，采样器就能在指定位置切换提示词。
+
+相关节点　[Sulphur Prompt Relay Encode (Timeline, Dynamic)](docs-cn/ports-01.md#node-5)
+
+![按帧数安排镜头提示词](docs-cn/art/workflow.svg)
+
+![Sulphur Prompt Relay Encode (Timeline, Dynamic) 接线图](docs-cn/art/node-005.svg)
+
+</details>
+
+<details>
+<summary>按目标像素数缩放图像</summary>
+
+采用 `Calculate Exact` 模式，将方图的目标像素数设为 `65536`，尺寸按 `32` 的倍数对齐。
+
+示例节点　[Sulphur LTX Resolution Adapter](docs-cn/ports-01.md#node-3)
+
+![按目标像素数缩放图像](docs-cn/art/node-003.svg)
+
+</details>
+
+## ComfyUI 工作流
+
+[按目标像素数缩放图像 · API JSON](https://github.com/allenflux/comfyui-workflow-checks/blob/main/workflows/095-ltx-resolution.json)
+
+预览图尺寸应为 `256 × 256` 像素。
 
 <a name="install"></a>
 
-## 安装与定位
+## 安装
 
-接口参考版本 **1.0.4**　·　**7** 个节点　·　部署基线 **Linux x86_64 / Python 3.12 / ComfyUI 0.48.1**
-
-配置好对应的 Registry 后，执行以下命令。`--no-deps` 会跳过依赖安装，运行时使用镜像和包内提供的依赖。
+先安装 [ComfyUI](https://github.com/Comfy-Org/ComfyUI) 和 `comfy-cli`，将 CLI 指向提供此版本的 Registry。
 
 ```bash
 comfy node install comfyui-sulphur-prompt-enhancer-offline@1.0.4 --mode local --no-deps --exit-on-fail
 ```
 
-重启 ComfyUI 后，在画布上双击并搜索 **Sulphur API Vision Prompt Enhancer (Image+API)**。导入 API 工作流时，用下表中的 `class_type` 核对节点标识。
+`--no-deps` 会跳过依赖安装，运行时使用镜像和包中已有的依赖。重启 ComfyUI 后，双击画布搜索 `Sulphur Prompt Relay Encode (Timeline, Dynamic)`。
 
-<a name="catalog"></a>
+参考环境为 Linux x86_64、Python 3.12 和 ComfyUI 0.48.1。
 
-## 节点索引
+---
 
-点击节点名查看接线图。实线表示必填输入或输出，虚线表示可选输入。`COMBO` 表示下拉选择。端口较多时，图中每组展示前四项，完整顺序见图下方的表格。
-
-| 节点接线图 | 工作流 class_type | 必填 / 可选 | 输出类型 |
-|:---|:---|---:|:---|
-| [Sulphur API Vision Prompt Enhancer (Image+API)](docs-cn/ports-01.md#node-1) | `SulphurAPIVisionPromptEnhancer` | 13 / 7 | `STRING` |
-| [Sulphur Autoregressive Chain](docs-cn/ports-01.md#node-2) | `SulphurAutoregressiveChain` | 32 / 0 | `IMAGE` · `AUDIO` |
-| [Sulphur LTX Resolution Adapter](docs-cn/ports-01.md#node-3) | `SulphurLTXResolutionAdapter` | 5 / 0 | `INT` · `IMAGE` · `FLOAT` |
-| [Sulphur MultiFrame Image Broadcast](docs-cn/ports-01.md#node-4) | `SulphurMultiFrameImageBroadcast` | 6 / 0 | `IMAGE` · `INT` |
-| [Sulphur Prompt Relay Encode (Timeline, Dynamic)](docs-cn/ports-01.md#node-5) | `SulphurPromptRelayEncodeTimeline` | 12 / 1 | `MODEL` · `CONDITIONING` |
-| [Sulphur Prompt Splitter for Chaining](docs-cn/ports-01.md#node-6) | `SulphurPromptSplitterForChaining` | 1 / 0 | `STRING` |
-| [Sulphur Prompt Splitter for MultiFrame](docs-cn/ports-01.md#node-7) | `SulphurPromptSplitterForMultiFrame` | 5 / 0 | `STRING` · `INT` |
-
-## 参考资料
-
-[打包说明](PACKAGING.md)　 / 　[原版说明](#original)
+[打包说明](PACKAGING.md)
 
 <a name="original"></a>
-
-## 原版说明
 
 <details>
 <summary>展开查看原有文档、来源与版本说明</summary>
