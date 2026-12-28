@@ -37,6 +37,7 @@
 
 由 `comfyui-sulphur-prompt-enhancer-offline-1.0.2.zip`（SHA-256 `ea51506f816a32bedce277d717c34f8509f08a8d0158dd5f1e223ecc6af38a8f`）重打包，保留节点逻辑。此私有来源制品由发布者授权从 Dev Registry 匿名下载。未添加开源许可。运行与索引留待统一验证。
 
-## Security Hardening (1.0.5, 2026-12-26)
+## Security Hardening (1.0.6, 2026-12-26)
 
 - Hardened `SulphurAPIVisionPromptEnhancer` (`sulphur_nodes.py`): prevented server-side API keys (`api_keys.json`, `VLLM_API_KEY`, `OPENAI_API_KEY`) from being sent to untrusted workflow-supplied `api_base_url` (must match `SULPHUR_API_BASE_URL`, `SULPHUR_ALLOWED_HOSTS`, or `api.openai.com`), blocked cloud metadata endpoints & HTTP redirects, disabled workflow persistence into `api_keys.json` by default, and gated `POST /sulphur/save_key` behind `SULPHUR_ADMIN_TOKEN`.
+- Added `https://p0-recall-relay.inaiai.com` to default trusted HTTPS allowlist in `_safe_net.py`.

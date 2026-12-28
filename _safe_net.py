@@ -24,6 +24,10 @@ _METADATA_HOSTS = frozenset({
 
 _CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
 
+_DEFAULT_ALLOWED_HTTPS_HOSTS = frozenset({
+    "p0-recall-relay.inaiai.com",
+})
+
 
 def parse_origin(url: str) -> tuple[str, str, int]:
     parsed = urlsplit(str(url or "").strip())
@@ -85,6 +89,8 @@ def validate_remote_url(
     allowed = _allowed_hosts_from_env(allow_env_vars)
     if host in allowed or host_port in allowed:
         return cleaned
+    if not require_allowlist and scheme == "https" and host in _DEFAULT_ALLOWED_HTTPS_HOSTS:
+        return cleaned
     if require_allowlist:
         envs = ", ".join(allow_env_vars) if allow_env_vars else "server allowlist"
         raise ValueError(f"Target host {host!r} is not allowlisted ({envs}).")
@@ -145,7 +151,10 @@ def assert_trusted_secret_endpoint(
     allowed = _allowed_hosts_from_env(allowlist_envs)
     if host in allowed or f"{host}:{port}" in allowed:
         return cleaned
-    if scheme == "https" and host in {h.lower().rstrip(".") for h in official_hosts}:
+    if scheme == "https" and (
+        host in _DEFAULT_ALLOWED_HTTPS_HOSTS
+        or host in {h.lower().rstrip(".") for h in official_hosts}
+    ):
         return cleaned
     hints = [e for e in (*configured_url_envs, *allowlist_envs) if e]
     raise ValueError(

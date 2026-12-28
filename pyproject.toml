@@ -2,7 +2,7 @@
 license = "LicenseRef-Proprietary"
 name = "comfyui-sulphur-prompt-enhancer-offline"
 description = "Offline-ready, memory-guarded ComfyUI custom node pack (comfyui-sulphur-prompt-enhancer) with zero startup pip/network side effects and preflight RAM/VRAM OOM guards."
-version = "1.0.5"
+version = "1.0.6"
 dependencies = []
 
 [project.urls]
