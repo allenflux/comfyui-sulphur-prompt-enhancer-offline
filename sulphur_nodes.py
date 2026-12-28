@@ -467,8 +467,11 @@ def _post_json_with_retry(url, data, headers, label, log_name=None,
             # A fresh Request per attempt: urllib mutates the object while
             # sending it (Host/Content-length headers, redirect rewriting),
             # so replaying one that already hit the socket is not safe.
+            class _NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    return None
             req = urllib.request.Request(url, data=data, headers=headers, method="POST")
-            with urllib.request.urlopen(req, timeout=attempt_timeout) as resp:
+            with urllib.request.build_opener(_NoRedirect()).open(req, timeout=attempt_timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             if auth_hint and e.code in (401, 403):
@@ -1092,26 +1095,29 @@ class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
         key_stripped = api_key.strip() if api_key else ""
         is_masked = all(c in ('*', '●') for c in key_stripped) if key_stripped else False
         
+        from ._safe_net import assert_trusted_secret_endpoint, validate_remote_url
+        used_server_secret = False
         if not key_stripped or is_masked or key_stripped == "HIDDEN_KEY":
-            # Try to load stored key
             stored = self._get_stored_key(api_provider)
             if stored:
                 api_key = stored
+                used_server_secret = True
                 print(f"[Sulphur API] Using server-side stored API key for {api_provider}")
             else:
                 api_key = ""
         else:
-            # Save the new key
-            self._set_stored_key(api_provider, key_stripped)
+            if os.environ.get("SULPHUR_ALLOW_KEY_PERSIST", "").strip() == "1":
+                self._set_stored_key(api_provider, key_stripped)
             api_key = key_stripped
-            print(f"[Sulphur API] Stored new API key for {api_provider}")
 
         if not api_key:
             if api_provider == "gemini":
                 api_key = os.environ.get("GEMINI_API_KEY", "")
             else:
                 api_key = os.environ.get("VLLM_API_KEY", os.environ.get("OPENAI_API_KEY", ""))
-        
+            if api_key:
+                used_server_secret = True
+
         if api_provider == "openai_compatible":
             api_base_url = (api_base_url or "").strip() or os.environ.get("SULPHUR_API_BASE_URL", "").strip()
             if not api_base_url:
@@ -1119,6 +1125,20 @@ class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
                     "[comfyui-sulphur-prompt-enhancer] 缺少必填配置 `api_base_url`（或环境变量 `SULPHUR_API_BASE_URL`）。"
                     "原内网默认接口地址已脱敏移除，请在节点参数 `api_base_url` 中填写 OpenAI 兼容接口地址"
                     "（例如 `https://<your-vllm-host>/v1`），或在运行环境变量中设置 `SULPHUR_API_BASE_URL` 后重试。"
+                )
+            # Always block cloud metadata / link-local endpoints even for unauthenticated vLLM
+            validate_remote_url(
+                api_base_url,
+                allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
+                block_private=False,
+            )
+            if used_server_secret:
+                assert_trusted_secret_endpoint(
+                    api_base_url,
+                    official_hosts=("api.openai.com",),
+                    configured_url_envs=("SULPHUR_API_BASE_URL",),
+                    allowlist_envs=("SULPHUR_ALLOWED_HOSTS",),
+                    purpose="SulphurAPIVisionPromptEnhancer",
                 )
         # 兼容本地无鉴权 vLLM；若目标服务返回 401/403 会明确提示补充 API Key
         if api_provider == "openai_compatible" and (not api_key or api_key.lower() == "none"):
@@ -1268,6 +1288,13 @@ try:
 
     @PromptServer.instance.routes.post("/sulphur/save_key")
     async def save_key_route(request):
+        import hmac as _hmac
+        _tok = os.environ.get("SULPHUR_ADMIN_TOKEN", "")
+        if not _tok:
+            return web.json_response({"status": "error", "message": "Endpoint disabled without SULPHUR_ADMIN_TOKEN."}, status=403)
+        _scheme, _, _sup = request.headers.get("Authorization", "").partition(" ")
+        if _scheme.lower() != "bearer" or not _hmac.compare_digest(_sup.encode(), _tok.encode()):
+            return web.json_response({"status": "error", "message": "Unauthorized."}, status=401)
         try:
             json_data = await request.json()
             provider = json_data.get("provider")
