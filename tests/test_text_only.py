@@ -24,7 +24,8 @@ def requests_sent(nodes, monkeypatch):
             response = {"candidates": [{"content": {"parts": [{"text": ANSWER}]}}]}
         return BytesIO(json.dumps(response).encode())
 
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open",
+                        lambda self, request, timeout: urlopen(request, timeout))
     monkeypatch.setattr(nodes.SulphurAPIVisionPromptEnhancer, "_get_stored_key", lambda *a: "")
     monkeypatch.setattr(nodes.SulphurAPIVisionPromptEnhancer, "_set_stored_key", lambda *a: None)
     return requests

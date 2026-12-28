@@ -358,12 +358,19 @@ def _list_endpoint_models(api_base_url, api_key, timeout=10.0):
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        from ._safe_net import bounded_urlopen_read
+
+        payload = bounded_urlopen_read(
+            req, timeout=timeout, total_timeout=timeout, max_bytes=2 * 1024 * 1024,
+            validate_ssrf=True, allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
+        )
+        data = json.loads(payload)
     except Exception as e:
-        print(f"[Sulphur API] Could not list endpoint models: {e}")
+        print(f"[Sulphur API] Could not list endpoint models ({type(e).__name__})")
         return []
-    rows = data.get("data", data) if isinstance(data, dict) else data
+    rows = data.get("data", []) if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        return []
     out = []
     for r in rows or []:
         mid = r.get("id") if isinstance(r, dict) else r
@@ -1126,11 +1133,11 @@ class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
                     "原内网默认接口地址已脱敏移除，请在节点参数 `api_base_url` 中填写 OpenAI 兼容接口地址"
                     "（例如 `https://<your-vllm-host>/v1`），或在运行环境变量中设置 `SULPHUR_API_BASE_URL` 后重试。"
                 )
-            # Always block cloud metadata / link-local endpoints even for unauthenticated vLLM
+            # Local inference hosts must be configured by the administrator.
             validate_remote_url(
                 api_base_url,
                 allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
-                block_private=False,
+                block_private=True,
             )
             if used_server_secret:
                 assert_trusted_secret_endpoint(

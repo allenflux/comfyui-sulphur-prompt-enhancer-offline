@@ -56,7 +56,8 @@ def http_boundary(monkeypatch, nodes):
             raise outcome
         return BytesIO(json.dumps(outcome).encode())
 
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open",
+                        lambda self, request, timeout: urlopen(request, timeout))
     monkeypatch.setattr(nodes.time, "sleep", delays.append)
     return SimpleNamespace(
         requests=requests, delays=delays, outcomes=outcomes,
@@ -396,3 +397,28 @@ def test_no_audio_tower_endpoint_accepts_audio_metadata_on_first_request(
     assert http_boundary.delays == []
     assert_complete_openai_media(http_boundary.requests[0].payload)
     assert_prepared_once(multimodal_inputs)
+
+
+def test_discovery_refuses_unconfigured_local_hosts(nodes, monkeypatch):
+    send = Mock()
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", send)
+    assert nodes._list_endpoint_models("http://localhost", "unused") == []
+    send.assert_not_called()
+
+
+def test_discovery_is_bounded_and_disables_redirects(nodes, monkeypatch):
+    calls = []
+
+    def respond(opener, request, timeout):
+        calls.append((opener, timeout))
+        data = BytesIO(b'{"data":[{"id":"unexpected"}]}')
+        data.headers = {"Content-Length": str(3 * 1024 * 1024)}
+        return data
+
+    monkeypatch.setattr(urllib.request.OpenerDirector, "open", respond)
+    assert nodes._list_endpoint_models("https://sulphur.test", "unused", timeout=4) == []
+    (opener, timeout), = calls
+    assert timeout == 4
+    redirect = next(h for h in opener.handlers if isinstance(h, urllib.request.HTTPRedirectHandler))
+    with pytest.raises(ValueError):
+        redirect.redirect_request(None, None, 302, "", {}, "https://other.example/")

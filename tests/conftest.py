@@ -30,6 +30,12 @@ def node(nodes, monkeypatch):
     return instance
 
 
+@pytest.fixture(autouse=True)
+def local_test_endpoints(monkeypatch):
+    monkeypatch.setenv("SULPHUR_API_BASE_URL", "https://sulphur.test/v1")
+    monkeypatch.setenv("SULPHUR_ALLOWED_HOSTS", "sulphur.test")
+
+
 @pytest.fixture
 def inputs(nodes):
     cls = nodes.SulphurAPIVisionPromptEnhancer
