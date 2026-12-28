@@ -113,14 +113,16 @@ def validate_remote_url(
         raise ValueError(f"Blocked internal/loopback hostname: {host!r}")
     try:
         infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror:
-        return cleaned
+    except socket.gaierror as exc:
+        raise ValueError("Cannot validate the remote host") from exc
+    if not infos:
+        raise ValueError("No addresses returned for the remote host")
     for info in infos:
         addr = info[4][0].split("%", 1)[0]
         try:
             resolved_ip = ipaddress.ip_address(addr)
-        except ValueError:
-            continue
+        except ValueError as exc:
+            raise ValueError("Invalid address returned for the remote host") from exc
         if _is_forbidden_ip(resolved_ip, block_private=block_private):
             raise ValueError(f"Blocked URL resolving to internal/metadata IP: {host!r} -> {addr}")
     return cleaned

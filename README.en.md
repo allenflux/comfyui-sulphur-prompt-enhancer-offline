@@ -16,6 +16,24 @@ Schedule shot prompts by frame count against a shared scene description. An opti
 
 [Browse all 7 nodes and wiring diagrams](docs-en/nodes.md)
 
+## Upgrading a private inference service
+
+A node's `api_base_url` alone no longer authorizes access to a private service. An administrator must set one of the following variables in the ComfyUI service environment and restart ComfyUI. Replace the example with an approved endpoint.
+
+**Server default**. Leave the node's `api_base_url` empty to use this URL.
+
+```sh
+export SULPHUR_API_BASE_URL="https://inference.example.local:8443/v1"
+```
+
+**Node-selected URL**. Allow the host and port on the server. Use commas to separate multiple entries. Enter the full URL, such as `https://inference.example.local:8443/v1`, in the node.
+
+```sh
+export SULPHUR_ALLOWED_HOSTS="inference.example.local:8443"
+```
+
+Only approve trusted services. Use HTTPS and manage credentials separately on the server. Model discovery and inference both check the destination.
+
 ## Examples
 
 <details>

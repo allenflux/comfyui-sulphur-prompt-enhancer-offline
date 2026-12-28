@@ -358,12 +358,19 @@ def _list_endpoint_models(api_base_url, api_key, timeout=10.0):
         method="GET",
     )
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        from ._safe_net import bounded_urlopen_read
+
+        payload = bounded_urlopen_read(
+            req, timeout=timeout, total_timeout=timeout, max_bytes=2 * 1024 * 1024,
+            validate_ssrf=True, allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
+        )
+        data = json.loads(payload)
     except Exception as e:
-        print(f"[Sulphur API] Could not list endpoint models: {e}")
+        print(f"[Sulphur API] Could not list endpoint models ({type(e).__name__})")
         return []
-    rows = data.get("data", data) if isinstance(data, dict) else data
+    rows = data.get("data", []) if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        return []
     out = []
     for r in rows or []:
         mid = r.get("id") if isinstance(r, dict) else r
@@ -527,6 +534,12 @@ def _post_json_with_retry(url, data, headers, label, log_name=None,
 # ============================================================
 # Node: Sulphur API Vision Prompt Enhancer (I2V via External API)
 # ============================================================
+_PRIVATE_ENDPOINT_HELP = (
+    "内网服务仅填写节点 api_base_url 不足以授权访问。请管理员在 ComfyUI 服务端设置 "
+    "SULPHUR_API_BASE_URL 或 SULPHUR_ALLOWED_HOSTS，然后重启服务。"
+)
+
+
 class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
     """Generate a prompt from text and optional reference media."""
 
@@ -765,11 +778,7 @@ class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
 
         api_base_url = (api_base_url or "").strip() or os.environ.get("SULPHUR_API_BASE_URL", "").strip()
         if not api_base_url:
-            raise ValueError(
-                "[comfyui-sulphur-prompt-enhancer] 缺少必填配置 `api_base_url`（或环境变量 `SULPHUR_API_BASE_URL`）。"
-                "原内网默认接口地址已脱敏移除，请在节点参数 `api_base_url` 中填写 OpenAI 兼容接口地址"
-                "（例如 `https://<your-vllm-host>/v1`），或在运行环境变量中设置 `SULPHUR_API_BASE_URL` 后重试。"
-            )
+            raise ValueError("请提供 OpenAI 兼容接口地址。" + _PRIVATE_ENDPOINT_HELP)
         # Smart URL construction: append /chat/completions
         base = api_base_url.rstrip('/')
         if base.endswith('/v1'):
@@ -1121,17 +1130,16 @@ class SulphurAPIVisionPromptEnhancer(io.ComfyNode):
         if api_provider == "openai_compatible":
             api_base_url = (api_base_url or "").strip() or os.environ.get("SULPHUR_API_BASE_URL", "").strip()
             if not api_base_url:
-                raise ValueError(
-                    "[comfyui-sulphur-prompt-enhancer] 缺少必填配置 `api_base_url`（或环境变量 `SULPHUR_API_BASE_URL`）。"
-                    "原内网默认接口地址已脱敏移除，请在节点参数 `api_base_url` 中填写 OpenAI 兼容接口地址"
-                    "（例如 `https://<your-vllm-host>/v1`），或在运行环境变量中设置 `SULPHUR_API_BASE_URL` 后重试。"
+                raise ValueError("请提供 OpenAI 兼容接口地址。" + _PRIVATE_ENDPOINT_HELP)
+            # Local inference hosts must be configured by the administrator.
+            try:
+                validate_remote_url(
+                    api_base_url,
+                    allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
+                    block_private=True,
                 )
-            # Always block cloud metadata / link-local endpoints even for unauthenticated vLLM
-            validate_remote_url(
-                api_base_url,
-                allow_env_vars=("SULPHUR_API_BASE_URL", "SULPHUR_ALLOWED_HOSTS"),
-                block_private=False,
-            )
+            except ValueError as exc:
+                raise ValueError("接口地址未通过校验。" + _PRIVATE_ENDPOINT_HELP) from exc
             if used_server_secret:
                 assert_trusted_secret_endpoint(
                     api_base_url,
