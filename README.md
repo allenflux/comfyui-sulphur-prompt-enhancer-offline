@@ -16,6 +16,24 @@
 
 [查看全部 7 个节点及接线图](docs-cn/nodes.md)
 
+## 内网推理服务的升级说明
+
+仅在节点填写 `api_base_url` 无法授权访问内网服务。管理员需要在启动 ComfyUI 的服务环境中选择以下一种配置，并重启 ComfyUI。示例使用虚构地址，请替换为经批准的服务。
+
+**服务端提供默认地址**。将节点的 `api_base_url` 留空，使用管理员提供的完整地址。
+
+```sh
+export SULPHUR_API_BASE_URL="https://inference.example.local:8443/v1"
+```
+
+**节点指定地址**。管理员按主机和端口授权，多个条目用逗号分隔。节点填写对应的完整地址，例如 `https://inference.example.local:8443/v1`。
+
+```sh
+export SULPHUR_ALLOWED_HOSTS="inference.example.local:8443"
+```
+
+只允许受信任的服务。使用 HTTPS，在服务端单独管理凭据。模型列表和推理请求都会校验地址。
+
 ## 示例
 
 <details>
@@ -90,7 +108,7 @@ Offline-ready, memory-guarded ComfyUI custom node pack (`comfyui-sulphur-prompt-
 
 | 配置项（环境变量 / 节点参数） | 说明 | 示例 / 备注 |
 | --- | --- | --- |
-| `SULPHUR_API_BASE_URL` 或节点参数 `api_base_url` | OpenAI 兼容接口地址（必填，原内网默认地址已脱敏） | 如 `https://<your-vllm-host>/v1` |
+| `SULPHUR_API_BASE_URL` 或节点参数 `api_base_url` | OpenAI 兼容接口地址。内网访问须按上方升级说明另行授权 | 如 `https://<your-vllm-host>/v1` |
 | `VLLM_API_KEY` / `OPENAI_API_KEY` / `GEMINI_API_KEY` / `api_keys.json` | 模型服务鉴权密钥（原内置 `api_keys.json` 已移除） | 通过环境变量或节点参数 `api_key` 提供 |
 
 
